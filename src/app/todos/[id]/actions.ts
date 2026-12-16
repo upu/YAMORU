@@ -7,6 +7,7 @@ import { getD1Context } from "../../../lib/d1/context";
 import {
   type RecurringTaskRuleUpdate,
   updateOneTimeTodo,
+  withdrawUndatedTodo,
   updateRecurringOccurrence as updateRecurringOccurrenceInD1,
   updateRecurringTaskRule,
 } from "../../../lib/d1/todos";
@@ -388,4 +389,13 @@ export async function updateRecurringRule(
     parsed.input.managedItemId,
   ]);
   redirect(`/todos/${encodeURIComponent(parsed.occurrenceId)}`);
+}
+
+export async function withdrawTodo(id: string, title: string, managedItemId: string | null) {
+  const { db, session } = await getD1Context();
+  if (!await withdrawUndatedTodo(db, session, id, title)) {
+    return "このTodoは変更されたか、すでに取り下げられています。一覧を確認してください。";
+  }
+  revalidateTodoEditViews(id, [managedItemId]);
+  redirect("/todos");
 }
