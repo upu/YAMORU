@@ -281,6 +281,18 @@ describe("繰り返しTodoの編集", () => {
     expect(redirectMock).toHaveBeenCalledWith("/todos/occurrence-1");
   });
 
+  it("前倒しする予定日と期限をどちらも東京日付から変換する", async () => {
+    updateRecurringOccurrenceMock.mockResolvedValue({ managedItemId: null });
+    const data = new FormData();
+    data.set("id", "occurrence-1");
+    data.set("scheduledDate", "2026-10-10");
+    data.set("dueDate", "2026-10-10");
+    await updateRecurringOccurrence(INITIAL_MAINTENANCE_TODO_STATE, data);
+    expect(updateRecurringOccurrenceMock).toHaveBeenCalledWith("db", "session", "occurrence-1", {
+      assigneeUserId: null, scheduledFor: "2026-10-09T15:00:00.000Z", dueAt: "2026-10-09T15:00:00.000Z",
+    });
+  });
+
   it("今回の変更後に関連する管理対象の詳細を再検証する", async () => {
     updateRecurringOccurrenceMock.mockResolvedValue({ managedItemId: "item-1" });
     const formData = new FormData();

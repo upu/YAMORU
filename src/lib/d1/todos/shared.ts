@@ -43,6 +43,8 @@ export type OccurrenceWithRule = {
   // Issue #102 / YDR-040: 候補指定の正本。JSON配列で読み、候補計算はこの集合
   // だけから行う(task_rulesのschedule_*列は読まない)。
   schedule_specs: string | null;
+  // 前倒しだけを許すため、履歴で最も遅い変更前の日が元の予定枠になる。
+  original_scheduled_for?: string | null;
   scheduled_for: string | null;
   status: string;
   task_rule_id: string;
@@ -69,6 +71,8 @@ export async function loadOccurrence(
   const row = await db.prepare(
     `SELECT o.id, o.household_id, o.task_rule_id, o.scheduled_for, o.due_at,
       o.assignee_user_id, o.status,
+      (SELECT max(l.previous_scheduled_for) FROM activity_logs l
+        WHERE l.task_occurrence_id = o.id AND l.household_id = o.household_id) AS original_scheduled_for,
       r.recurrence_basis, r.recommended_start_offset, r.recommended_until_offset,
       r.recommended_start_value, r.recommended_until_value, r.recommended_unit,
       r.managed_item_id,
@@ -178,7 +182,7 @@ function nextFixedIntervalOccurrence(
       intervalCount: occurrence.interval_count,
       intervalUnit: occurrence.interval_unit,
     },
-    occurrence.scheduled_for,
+    occurrence.original_scheduled_for ?? occurrence.scheduled_for,
     occurredAt,
   );
   return { completionCalendarVersion: null, dueAt: scheduledFor, id, scheduledFor };
@@ -200,7 +204,7 @@ function nextCalendarRuleOccurrence(
   }
   const scheduledFor = nextCalendarOccurrence(
     calendarScheduleFromSpecs(specs),
-    occurrence.scheduled_for,
+    occurrence.original_scheduled_for ?? occurrence.scheduled_for,
     occurredAt,
   );
   return { completionCalendarVersion: null, dueAt: scheduledFor, id, scheduledFor };

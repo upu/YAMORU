@@ -8,12 +8,17 @@ status: stable
 decision_status: Accepted
 decision_date: 2026-09-01
 superseded_by: YDR-046
+partially_superseded_by:
+  - ydr_id: YDR-073
+    scope: 現在回の予定日を変更しないという制限
 ---
 
 # YDR-039: 繰り返しTodoの現在回、次回以降、過去回を分けて安全に編集する
 
 - 状態: Accepted（編集画面を「今回の予定」と「次回以降の繰り返し」へ分ける点のみ、`recurrence_basis = 'manual'`について [YDR-046](ydr-046-manual-recurrence-todos.md) が置き換え。保存先の分離、スナップショット、変更履歴、取消・訂正のガードは本YDRのまま有効）
 - 決定日: 2026-09-01
+
+- [YDR-073](ydr-073-advance-occurrence.md) が「現在回の予定日を変更しないという制限」を置き換える。
 
 ## 背景
 

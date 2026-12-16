@@ -25,7 +25,7 @@ const payloads = {
   "todo.create": todo,
   "todo.reschedule": z.strictObject({ new_due_on: text.optional().describe("今回の期限を今日より後へ延期する。予定日・必達日や通知の延期とは異なる。") }),
   "todo.update": z.strictObject({ edit_scope: z.enum(["current_occurrence", "future_rule", "manual_combined", "one_time_combined"]).optional(),
-    changes: z.strictObject({ ...ruleChanges, ...occurrenceChanges }).optional().describe("current_occurrenceでは担当/期限/必達日、future_ruleでは名前/関連/メモ/繰返し条件"),
+    changes: z.strictObject({ ...ruleChanges, ...occurrenceChanges }).optional().describe("current_occurrenceでは担当・必達日・予定日の前倒し(scheduled_on)・期限(due_on)。期限も動かすときは両方を指定。future_ruleでは名前・関連・メモ・今後の繰り返し条件"),
     rule_changes: z.strictObject(ruleChanges).optional().describe("combinedで名前/関連/メモを変更"),
     occurrence_changes: z.strictObject(occurrenceChanges).optional().describe("combinedで担当/必達日を変更。一回限りはscheduled_onで予定日も変更可能") }),
   "managed_item.create": item,

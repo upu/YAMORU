@@ -25,8 +25,8 @@
 | YDR-009 | 初期版から通知機能を外し、ホーム画面へ集約する | Superseded by YDR-050 | [ydr-009-drop-notifications-consolidate-home.md](ydr-009-drop-notifications-consolidate-home.md) |
 | YDR-010 | MVPではTaskRuleごとに未解決Todoを最大1件とする | Superseded by YDR-017 | [ydr-010-single-pending-occurrence-per-task-rule.md](ydr-010-single-pending-occurrence-per-task-rule.md) |
 | YDR-011 | 開封履歴を蓄積せず、最終利用日時だけを任意で保持する | Accepted | [ydr-011-last-seen-only-no-open-history.md](ydr-011-last-seen-only-no-open-history.md) |
-| YDR-012 | 実施日時と記録日時、本来の予定と現在期限を分離する | Accepted | [ydr-012-separate-occurred-recorded-scheduled-due.md](ydr-012-separate-occurred-recorded-scheduled-due.md) |
-| YDR-013 | 固定日基準の次回予定枠を元の予定と実際の解決日時から決める | Accepted | [ydr-013-fixed-date-next-occurrence-calculation.md](ydr-013-fixed-date-next-occurrence-calculation.md) |
+| YDR-012 | 実施日時と記録日時、本来の予定と現在期限を分離する | Accepted（前倒し後の固定日基準の次回計算の起点はYDR-073で部分置換） | [ydr-012-separate-occurred-recorded-scheduled-due.md](ydr-012-separate-occurred-recorded-scheduled-due.md) |
+| YDR-013 | 固定日基準の次回予定枠を元の予定と実際の解決日時から決める | Accepted（前倒し後に次の暦上の候補を探す起点はYDR-073で部分置換） | [ydr-013-fixed-date-next-occurrence-calculation.md](ydr-013-fixed-date-next-occurrence-calculation.md) |
 | YDR-014 | 二種類の一意制約と条件付き更新で重複完了を防ぐ | Accepted | [ydr-014-unique-constraints-and-conditional-update.md](ydr-014-unique-constraints-and-conditional-update.md) |
 | YDR-015 | Occurrenceを状態、ActivityLogを履歴とし、安全な条件で完了取消する | Accepted | [ydr-015-occurrence-state-activitylog-history-safe-undo.md](ydr-015-occurrence-state-activitylog-history-safe-undo.md) |
 | YDR-016 | 「回ごとに残す」方式の導入時に過去分を自動生成しない | Accepted | [ydr-016-no-backfill-on-per-occurrence-mode.md](ydr-016-no-backfill-on-per-occurrence-mode.md) |
@@ -50,9 +50,9 @@
 | YDR-034 | メンテナンスTodoを推奨期間の進み具合に応じた4状態でホームへ表示する | Accepted | [ydr-034-maintenance-home-progress-states.md](ydr-034-maintenance-home-progress-states.md) |
 | YDR-035 | ManagedItemの大分類を備品、サービス、支払い・手続きの3択にする | Superseded by YDR-036 | [ydr-035-retire-other-managed-item-kind.md](ydr-035-retire-other-managed-item-kind.md) |
 | YDR-036 | ManagedItemの大分類を備品、サービス・契約の2択にする | Accepted | [ydr-036-merge-service-obligation-kinds.md](ydr-036-merge-service-obligation-kinds.md) |
-| YDR-037 | 固定間隔の繰り返しを起点日と間隔日数が決める候補列として定義する | Accepted | [ydr-037-fixed-interval-recurrence.md](ydr-037-fixed-interval-recurrence.md) |
+| YDR-037 | 固定間隔の繰り返しを起点日と間隔日数が決める候補列として定義する | Accepted（前倒し後の固定間隔の次回計算の起点はYDR-073で部分置換） | [ydr-037-fixed-interval-recurrence.md](ydr-037-fixed-interval-recurrence.md) |
 | YDR-038 | 完了日基準Todoの月・年単位を対象月の月末へ補正する | Accepted | [ydr-038-completion-calendar-intervals.md](ydr-038-completion-calendar-intervals.md) |
-| YDR-039 | 繰り返しTodoの現在回、次回以降、過去回を分けて安全に編集する | Superseded by YDR-046(manualの編集画面の分割の部分のみ) | [ydr-039-safe-recurring-todo-edit.md](ydr-039-safe-recurring-todo-edit.md) |
+| YDR-039 | 繰り返しTodoの現在回、次回以降、過去回を分けて安全に編集する | Superseded by YDR-046(manualの編集画面の分割の部分のみ)（現在回の予定日を変更しないという制限はYDR-073で部分置換） | [ydr-039-safe-recurring-todo-edit.md](ydr-039-safe-recurring-todo-edit.md) |
 | YDR-040 | 複数候補を持つ定例日ルールを候補指定の和集合として定義する | Accepted | [ydr-040-multi-candidate-calendar-rules.md](ydr-040-multi-candidate-calendar-rules.md) |
 | YDR-041 | 詳しい種類のAI提案を明示操作の入力補助に限定し、提案と採用結果を家庭内へ記録する | Accepted | [ydr-041-ai-item-type-suggestion.md](ydr-041-ai-item-type-suggestion.md) |
 | YDR-042 | 横断検索を名前一致で対象へ到達する常設機能として定義し、下部ナビゲーションの4項目目に置く | Superseded by YDR-043(検索結果の操作部分のみ) | [ydr-042-cross-cutting-search.md](ydr-042-cross-cutting-search.md) |
@@ -86,6 +86,7 @@
 | YDR-070 | v0.21.0は無料運用を維持し、実証した定期取得で通知する | Accepted | [ydr-070-free-polling-first.md](ydr-070-free-polling-first.md) |
 | YDR-071 | 通知への返答を保存済みの元対象へ結び付ける | Accepted | [ydr-071-notification-reply-reference.md](ydr-071-notification-reply-reference.md) |
 | YDR-072 | ChatGPTを標準許可し、環境変数を追加許可に使う | Accepted | [ydr-072-chatgpt-default-client.md](ydr-072-chatgpt-default-client.md) |
+| YDR-073 | 繰り返しTodoの今回の予定を前倒しする | Accepted | [ydr-073-advance-occurrence.md](ydr-073-advance-occurrence.md) |
 
 ## 新しい意思決定の追加
 

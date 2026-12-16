@@ -468,3 +468,32 @@ describe("繰り返しTodo編集の取消・方式・家庭境界(Issue #265)", 
     })).rejects.toThrow("Occurrence not found");
   });
 });
+
+it("前倒しの履歴、通知候補日、元の間隔を保ち、別家庭と古い画面の更新を拒否する", async () => {
+  const ruleId = await createIntervalTask(db, memberA, {
+    title: "点検", managedItemId: null, intervalUnit: "day", intervalCount: 7, intervalAnchorOn: "2099-10-15",
+  });
+  const occurrenceId = await occurrenceIdForRule(ruleId);
+  const original = "2099-10-14T15:00:00.000Z";
+  const earlier = "2099-10-09T15:00:00.000Z";
+  const input = {
+    scheduledFor: earlier, dueAt: earlier, assigneeUserId: null,
+    expectedSchedule: { scheduledFor: original, dueAt: original },
+  };
+  await expect(updateRecurringOccurrence(db, memberB, occurrenceId, input)).rejects.toThrow();
+  await updateRecurringOccurrence(db, memberA, occurrenceId, input);
+  await expect(updateRecurringOccurrence(db, memberA, occurrenceId, {
+    ...input, assigneeUserId: "user-a2",
+  })).rejects.toThrow();
+  expect(await db.prepare("SELECT eligible_on FROM attention_eligibility WHERE id=?1")
+    .bind(occurrenceId).first("eligible_on")).toBe("2099-10-10");
+  expect(await db.prepare("SELECT previous_scheduled_for, new_scheduled_for FROM activity_logs WHERE task_occurrence_id=?1")
+    .bind(occurrenceId).first()).toEqual({ previous_scheduled_for: original, new_scheduled_for: earlier });
+  const next = await completeTask(db, memberA, {
+    occurrenceId, performedByUserId: null, idempotencyKey: "advance", occurredAt: "2026-10-01T00:00:00.000Z",
+  });
+  expect(await readTodo(next)).toMatchObject({ scheduled_for: "2099-10-21T15:00:00.000Z" });
+  await expect(updateRecurringOccurrence(db, memberA, occurrenceId, {
+    dueAt: earlier, scheduledFor: earlier, assigneeUserId: null,
+  })).rejects.toThrow();
+});

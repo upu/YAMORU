@@ -7,12 +7,17 @@ tags: [yamoru, decisions, ydr]
 status: stable
 decision_status: Accepted
 decision_date: 2026-08-12
+partially_superseded_by:
+  - ydr_id: YDR-073
+    scope: 前倒し後の固定日基準の次回計算の起点
 ---
 
 # YDR-012: 実施日時と記録日時、本来の予定と現在期限を分離する
 
 - 状態: Accepted
 - 決定日: 2026-08-12
+
+- [YDR-073](ydr-073-advance-occurrence.md) が「前倒し後の固定日基準の次回計算の起点」を置き換える。
 
 ## 背景
 

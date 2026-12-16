@@ -43,6 +43,8 @@ beforeAll(async () => {
       'user-a', '2026-05-01T02:00:00.000Z')`),
   ]);
   await applyMigrations(db, ["0023_yearly_nth_weekday"]);
+  // 現行Workerの次回計算は0049の予定日変更履歴も参照する。
+  await applyMigrationsAfter(db, "0023_yearly_nth_weekday");
 });
 
 describe("0023_yearly_nth_weekday", () => {
@@ -94,7 +96,6 @@ describe("0023_yearly_nth_weekday", () => {
   // ことを確かめる。現在のコードは現在のschemaを前提にするため、残りの
   // migrationを当ててから呼ぶ。
   it("移行後はyearly_nth_weekdayのルールを保存できる", async () => {
-    await applyMigrationsAfter(db, "0023_yearly_nth_weekday");
     const ruleId = await createCalendarTask(db, memberA, {
       managedItemId: null,
       scheduleDayOfMonth: null,

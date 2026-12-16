@@ -1,14 +1,12 @@
 import { requireCurrentHouseholdId, requireD1Session, type D1Session } from "../authorization";
 import { type StoredCalendarSpec, calendarSpecsFromInput } from "../calendar";
 import { D1ConflictError } from "../errors";
+import { validateRecurringEdit, type RecurringOccurrenceUpdate } from "./recurring-schedule";
 import { legacyCalendarColumnValues } from "./calendar-columns";
 import { taskRuleSnapshotExpression } from "./rule-snapshot";
 import { type OccurrenceWithRule, loadOccurrence, requireHouseholdUser, requireManagedItem } from "./shared";
 
-export type RecurringOccurrenceUpdate = {
-  assigneeUserId: string | null;
-  dueAt: string;
-};
+export type { RecurringOccurrenceUpdate } from "./recurring-schedule";
 
 // Issue #329 / YDR-047: メモは方式によらずTaskRuleの一部なので、三つの
 // 方式すべてが同じ形で持つ。未設定はnull。
@@ -224,32 +222,6 @@ function scheduleSpecInsertStatements(
   );
 }
 
-export function assertRecurringOccurrence(
-  occurrence: OccurrenceWithRule,
-  input: RecurringOccurrenceUpdate,
-  nowIso: string,
-): void {
-  if (occurrence.status !== "pending") throw new D1ConflictError("Occurrence is not pending", "OCCURRENCE_NOT_PENDING");
-  if (occurrence.recurrence_basis === "once") {
-    throw new D1ConflictError(
-      "Only recurring tasks can use recurring edit",
-      "RECURRING_EDIT_REQUIRES_RECURRING",
-    );
-  }
-  if (occurrence.scheduled_for === null || occurrence.due_at === null) {
-    throw new D1ConflictError("Recurring occurrence must have a schedule");
-  }
-  if (input.dueAt <= nowIso) {
-    throw new D1ConflictError("new_due_at must be in the future", "DUE_AT_NOT_IN_FUTURE");
-  }
-  if (input.dueAt < occurrence.scheduled_for) {
-    throw new D1ConflictError(
-      "new_due_at must not be before scheduled_for",
-      "DUE_AT_BEFORE_SCHEDULED_FOR",
-    );
-  }
-}
-
 type OccurrenceEdit = {
   at: string;
   householdId: string;
@@ -275,9 +247,11 @@ function assigneeStatements(db: D1Database, { at, householdId, idempotencyKey, i
         occurred_at, assignee_user_id, previous_assignee_user_id, new_assignee_user_id, idempotency_key
       ) SELECT ?1, ?2, ?3, 'assignee_changed', ?4, ?5, ?6, ?7, ?6, ?8
         WHERE EXISTS (SELECT 1 FROM task_occurrences
-          WHERE id = ?3 AND household_id = ?2 AND status = 'pending')`,
+          WHERE id = ?3 AND household_id = ?2 AND status = 'pending'
+            AND scheduled_for = ?9 AND due_at = ?10)`,
     ).bind(logId, householdId, occurrence.id, userId, at,
-      input.assigneeUserId, occurrence.assignee_user_id, suffixedKey(idempotencyKey, "assignee")),
+      input.assigneeUserId, occurrence.assignee_user_id, suffixedKey(idempotencyKey, "assignee"),
+      occurrence.scheduled_for, occurrence.due_at),
     db.prepare(
       `UPDATE task_occurrences SET assignee_user_id = ?1
         WHERE id = ?2 AND household_id = ?3 AND status = 'pending'
@@ -287,23 +261,27 @@ function assigneeStatements(db: D1Database, { at, householdId, idempotencyKey, i
 }
 
 function dueDateStatements(db: D1Database, { at, householdId, idempotencyKey, input, occurrence, userId }: OccurrenceEdit): D1PreparedStatement[] {
-  if (occurrence.due_at === input.dueAt) return [];
+  const scheduledFor = input.scheduledFor ?? occurrence.scheduled_for;
+  const moved = scheduledFor !== occurrence.scheduled_for;
+  if (!moved && occurrence.due_at === input.dueAt) return [];
   const logId = crypto.randomUUID();
   return [
     db.prepare(
       `INSERT INTO activity_logs (
         id, household_id, task_occurrence_id, action, actor_user_id,
-        occurred_at, previous_due_at, new_due_at, idempotency_key
-      ) SELECT ?1, ?2, ?3, 'postponed', ?4, ?5, ?6, ?7, ?8
+        occurred_at, previous_due_at, new_due_at, idempotency_key, previous_scheduled_for, new_scheduled_for
+      ) SELECT ?1, ?2, ?3, 'postponed', ?4, ?5, ?6, ?7, ?8, ?9, ?10
         WHERE EXISTS (SELECT 1 FROM task_occurrences
-          WHERE id = ?3 AND household_id = ?2 AND status = 'pending')`,
+          WHERE id = ?3 AND household_id = ?2 AND status = 'pending'
+            AND scheduled_for = ?11 AND due_at = ?6)`,
     ).bind(logId, householdId, occurrence.id, userId, at,
-      occurrence.due_at, input.dueAt, suffixedKey(idempotencyKey, "due")),
+      occurrence.due_at, input.dueAt, suffixedKey(idempotencyKey, "due"),
+      moved ? occurrence.scheduled_for : null, moved ? scheduledFor : null, occurrence.scheduled_for),
     db.prepare(
-      `UPDATE task_occurrences SET due_at = ?1
+      `UPDATE task_occurrences SET due_at = ?1, scheduled_for = ?5
         WHERE id = ?2 AND household_id = ?3 AND status = 'pending'
           AND EXISTS (SELECT 1 FROM activity_logs WHERE id = ?4 AND household_id = ?3)`,
-    ).bind(input.dueAt, occurrence.id, householdId, logId),
+    ).bind(input.dueAt, occurrence.id, householdId, logId, scheduledFor),
   ];
 }
 
@@ -313,8 +291,7 @@ export function recurringOccurrenceStatements(db: D1Database, edit: OccurrenceEd
   return [...assigneeStatements(db, edit), ...dueDateStatements(db, edit)];
 }
 
-// Issue #265 / YDR-039: 現在回の担当・期限だけを同じbatchで変更する。
-// scheduled_forはYDR-012の本来の予定として保持し、ルールや過去回には触れない。
+// YDR-073: 現在回の前倒し・期限・担当を同じbatchで変更し、ルールや過去回には触れない。
 export async function updateRecurringOccurrence(
   db: D1Database,
   session: D1Session,
@@ -327,7 +304,7 @@ export async function updateRecurringOccurrence(
     await requireHouseholdUser(db, householdId, input.assigneeUserId, "ASSIGNEE_NOT_FOUND");
   }
   const occurrence = await loadOccurrence(db, householdId, occurrenceId);
-  assertRecurringOccurrence(occurrence, input, new Date().toISOString());
+  await validateRecurringEdit(db, occurrence, input, new Date().toISOString());
   const statements = recurringOccurrenceStatements(db, {
     at: new Date().toISOString(), householdId, input, occurrence, userId: user.userId,
   });

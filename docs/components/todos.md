@@ -24,7 +24,7 @@ status: stable
 
 必要時Todo(`manual`)は現在期限も繰り返し条件も持たないため、繰り返しTodoの「今回の予定 / 次回以降」の二分割を使わず、一回限りTodoと同じ一つの画面・一つの保存で編集する([YDR-046](../decisions/ydr-046-manual-recurrence-todos.md))。保存先の分離、現在回のスナップショット更新、`task_rule_changes`への追記、完了取消・実施日訂正のガードは[YDR-039](../decisions/ydr-039-safe-recurring-todo-edit.md)のまま。
 
-| 繰り返しTodoの現在回・次回以降の編集 | `src/app/todos/[id]/actions.ts`(`updateRecurringOccurrence`、`updateRecurringRule`)、`src/app/todos/[id]/edit/recurring-todo-edit-values.ts` | `src/lib/d1/todos/recurring-edit.ts`、`src/lib/d1/todos/rule-snapshot.ts` |
+| 繰り返しTodoの現在回・次回以降の編集 | `src/app/todos/[id]/actions.ts`(`updateRecurringOccurrence`、`updateRecurringRule`)、`src/app/todos/[id]/edit/recurring-todo-edit-values.ts` | `src/lib/d1/todos/recurring-edit.ts`、`src/lib/d1/todos/recurring-schedule.ts`、`src/lib/d1/todos/rule-snapshot.ts` |
 | 完了・完了取消 | `src/features/todos/actions/completion.ts`(`completeMaintenanceTask`、`undoMaintenanceTaskCompletion`)、UIは`src/features/todos/components/complete-todo-panel.tsx` | `src/lib/d1/todos/completion.ts` |
 | 実施日時・実施者の訂正 | `src/features/todos/actions/correction.ts`(`correctCompletionOccurredAt`、`correctCompletionPerformer`)、UIは`src/features/todos/components/correction-panel.tsx` | `src/lib/d1/todos/corrections.ts` |
 | 担当者の設定・引き受け | `src/features/todos/actions/assignee.ts`(`setTaskOccurrenceAssignee`、`claimTaskOccurrenceAssignee`)、UIは`src/features/todos/components/assignee-panel.tsx` | `src/lib/d1/todos/assignment.ts` |
@@ -48,6 +48,7 @@ D1層が投げる業務エラーは`src/lib/d1/errors.ts`の`D1ErrorCode`(識別
 - 完了は冪等性キー付きで`D1Database.batch()`により一括実行し、二種類の一意制約と条件付き更新で重複完了を防ぐ([YDR-014](../decisions/ydr-014-unique-constraints-and-conditional-update.md))。再送は同じ結果を返す。
 - Occurrenceは状態、ActivityLogは履歴。完了取消は安全な条件でのみ行う([YDR-015](../decisions/ydr-015-occurrence-state-activitylog-history-safe-undo.md))。
 - 実施記録の訂正は上書きせず追記型の訂正イベントとして残し、有効値は読み取り時に解決する([YDR-026](../decisions/ydr-026-completion-correction-events.md)、`loadActiveCompletion`/`resolveEffectiveCompletion`)。
+- 今回の予定日の前倒しは[YDR-073](../decisions/ydr-073-advance-occurrence.md)に従う。変更前の予定枠を履歴から復元し、同じ回を再生成しない。
 - 実施日時と記録日時、本来の予定と現在期限を別々に持つ([YDR-012](../decisions/ydr-012-separate-occurred-recorded-scheduled-due.md))。バックデート完了と完了取消はMVPの対象([YDR-004](../decisions/ydr-004-backdate-and-undo-completion.md))。
 - 未完了Todoの詳細は、担当と完了を他の画面と同じパネル(`src/features/todos/components/`)で行い、画面固有の保存処理を持たない([Issue #392](https://github.com/upu/YAMORU/issues/392))。担当の現在値はそのselectが示すため、「Todoの内容」の一覧に読み取り専用の担当行を重ねて出さない。完了済みTodoの詳細には担当・完了の操作を出さず、追記型の実施記録の訂正・完了取消だけを置く。
 - 担当予定者・実施者・操作主体は別概念であり保存先が異なる([YDR-020](../decisions/ydr-020-assignee-performer-actor.md))。担当者未設定が既定([YDR-006](../decisions/ydr-006-unassigned-by-default.md))。

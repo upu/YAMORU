@@ -7,12 +7,17 @@ tags: [yamoru, decisions, ydr, todo, recurrence]
 status: stable
 decision_status: Accepted
 decision_date: 2026-08-31
+partially_superseded_by:
+  - ydr_id: YDR-073
+    scope: 前倒し後の固定間隔の次回計算の起点
 ---
 
 # YDR-037: 固定間隔の繰り返しを起点日と間隔日数が決める候補列として定義する
 
 - 状態: Accepted
 - 決定日: 2026-08-31
+
+- [YDR-073](ydr-073-advance-occurrence.md) が「前倒し後の固定間隔の次回計算の起点」を置き換える。
 
 ## 背景
 

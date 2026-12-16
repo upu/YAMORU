@@ -105,7 +105,7 @@ function changesOf(scope: EditScope, value: Record<string, unknown>, now: Date) 
     case "current_occurrence":
       objectValue(value, "payload", ["edit_scope", "changes"]);
       return {
-        occurrence_changes: occurrenceChanges(value.changes ?? {}, "payload.changes", ["assignee_id", "due_on", "must_complete_by"]),
+        occurrence_changes: occurrenceChanges(value.changes ?? {}, "payload.changes", ["assignee_id", "due_on", "must_complete_by", "scheduled_on"]),
         rule_changes: {},
       };
     case "future_rule":
