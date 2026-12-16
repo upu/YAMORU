@@ -4,6 +4,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("../src/app/shopping-actions", () => ({ addItem: vi.fn(), finishItem: vi.fn() }));
 vi.mock("../src/app/consumables/stock-actions", () => ({
   updateConsumableStockStatus: vi.fn(),
 }));
@@ -36,7 +37,7 @@ describe("消耗品の在庫状態", () => {
 });
 
 describe("ホームの買い物候補", () => {
-  it("少ない・ないをTodoとは別の確認専用セクションに表示する", () => {
+  it("在庫由来の行は消耗品へのリンクと状態だけを表示する", () => {
     render(<ShoppingCandidatesSection candidates={[
       { id: "paper", name: "トイレットペーパー", stockStatus: "low" },
       { id: "filter", name: "交換フィルター", stockStatus: "out" },
@@ -47,7 +48,7 @@ describe("ホームの買い物候補", () => {
       .toHaveAttribute("href", "/consumables/paper");
     expect(within(region).getByText("少ない")).toBeInTheDocument();
     expect(within(region).getByText("ない")).toBeInTheDocument();
-    expect(within(region).queryByRole("button")).not.toBeInTheDocument();
+    expect(within(within(region).getByRole("list")).queryByRole("button")).not.toBeInTheDocument();
   });
 
   // Issue #398: ホームは素早く確認する画面なので、買い物候補もピン留めと

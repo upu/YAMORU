@@ -293,13 +293,10 @@ describe("ホーム上部の件数サマリー", () => {
     );
   });
 
-  // Issue #398: 0件のときはセクションごと出さない(0件のサマリーがリンクに
-  // ならないのと同じ理由。遷移先が無い見出しをホームへ残さない)。
-  it("買っておきたいものが0件のときは、そのセクションを出さない", () => {
+  it("買い物が0件のときも最初の品目を追加できる", () => {
     renderHome(emptySections(), HOUSEHOLD, []);
-
-    expect(screen.queryByRole("region", { name: "買っておきたいもの" }))
-      .not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "今回だけ買うものを追加" }));
+    expect(screen.getByRole("textbox", { name: "今回だけ買うもの" })).toBeInTheDocument();
     expect(screen.getByLabelText("対応状況")).toHaveTextContent("0件 買うもの");
   });
 

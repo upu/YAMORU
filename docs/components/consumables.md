@@ -29,6 +29,7 @@ status: stable
 
 ## 重要な不変条件
 
+- 「買っておきたいもの」は在庫由来の候補と、家庭共有の単発品目を合わせて表示する。単発品目は`src/app/shopping-candidates.tsx`、`src/app/shopping-actions.ts`、`src/lib/d1/shopping.ts`で扱う。購入・取り下げで消耗品やTodoは変更しない。
 - 在庫状態は`available` / `low` / `out`の3値だけで、数量や消費予測を持たない。買い物候補は`low`と`out`から作る。
 - 在庫状態とConsumable本体は家庭共有、ピン留めは利用者ごと(`user_consumable_pins`)。この境界を混ぜない。
 - 補充は現在の在庫状態と別の追記型履歴として持ち、補充日(`refilled_on`)と記録時刻(`recorded_at`)を分ける([YDR-012](../decisions/ydr-012-separate-occurred-recorded-scheduled-due.md)と同じ考え方)。数量はこのテーブルへ持ち込まない。

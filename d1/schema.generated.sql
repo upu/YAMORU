@@ -851,6 +851,17 @@ CREATE TABLE profiles (
   CHECK (nickname = trim(nickname) AND length(nickname) BETWEEN 1 AND 20)
 );
 
+-- table: shopping_items
+CREATE TABLE shopping_items (
+  id TEXT PRIMARY KEY NOT NULL,
+  household_id TEXT NOT NULL REFERENCES households(id) ON DELETE CASCADE,
+  name TEXT NOT NULL CHECK (name = trim(name) AND length(name) BETWEEN 1 AND 100),
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'bought', 'withdrawn')),
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  resolved_at TEXT,
+  CHECK ((status = 'pending') = (resolved_at IS NULL))
+);
+
 -- table: tags
 CREATE TABLE tags (
   id TEXT PRIMARY KEY,
@@ -1316,6 +1327,10 @@ CREATE INDEX oauth_connections_user_created_idx
 -- index: oauth_tokens_connection_idx
 CREATE INDEX oauth_tokens_connection_idx
   ON oauth_tokens(connection_id, kind, expires_at);
+
+-- index: shopping_items_household_status_idx
+CREATE INDEX shopping_items_household_status_idx
+  ON shopping_items(household_id, status, created_at, id);
 
 -- index: task_deadline_changes_idempotency_key_idx
 CREATE UNIQUE INDEX task_deadline_changes_idempotency_key_idx
