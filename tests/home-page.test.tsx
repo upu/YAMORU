@@ -33,6 +33,7 @@ vi.mock("../src/lib/d1/home", () => ({
   listPendingOccurrences: listPendingOccurrencesMock,
   listRecentActiveCompletions: listRecentActiveCompletionsMock,
 }));
+vi.mock("../src/lib/d1/shopping", () => ({ listShoppingItems: vi.fn().mockResolvedValue([]) }));
 vi.mock("../src/lib/d1/consumables", () => ({
   listShoppingCandidates: listShoppingCandidatesMock,
 }));

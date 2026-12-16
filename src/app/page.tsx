@@ -1,3 +1,4 @@
+import { listShoppingItems, type ShoppingItem } from "../lib/d1/shopping";
 import Link from "next/link";
 
 import { requireUser } from "../lib/auth/current-user";
@@ -298,7 +299,9 @@ function HouseholdHomeFlow({
   sections,
   pinnedConsumables,
   shoppingCandidates,
+  shoppingItems,
 }: {
+  shoppingItems: ShoppingItem[];
   actorName: string;
   currentUserId: string;
   householdName: string;
@@ -307,21 +310,15 @@ function HouseholdHomeFlow({
   pinnedConsumables: ConsumableSummary[];
   shoppingCandidates: ConsumableSummary[];
 }) {
-  if (
-    sections.length === 0
-    && pinnedConsumables.length === 0
-    && shoppingCandidates.length === 0
-  ) {
-    return <div className={styles.flow}><HomeEmptyState householdName={householdName} /></div>;
-  }
+  const empty = sections.length === 0 && pinnedConsumables.length === 0
+    && shoppingCandidates.length === 0 && shoppingItems.length === 0;
   return (
     <div className={styles.flow}>
+      {empty ? <HomeEmptyState householdName={householdName} /> : null}
       {pinnedConsumables.length === 0 ? null : (
         <PinnedConsumablesSection pins={pinnedConsumables} />
       )}
-      {shoppingCandidates.length === 0 ? null : (
-        <ShoppingCandidatesSection candidates={shoppingCandidates} />
-      )}
+      <ShoppingCandidatesSection candidates={shoppingCandidates} items={shoppingItems} />
       {sections.length === 0 ? null : (
         <HomeSectionList
           actorName={actorName}
@@ -342,6 +339,7 @@ export function HomeContent({
   sections,
   pinnedConsumables = [],
   shoppingCandidates = [],
+  shoppingItems = [],
 }: {
   actorName: string;
   currentUserId: string;
@@ -349,6 +347,7 @@ export function HomeContent({
   members: HouseholdMemberOption[];
   sections: HomeSection[];
   pinnedConsumables?: ConsumableSummary[];
+  shoppingItems?: ShoppingItem[];
   shoppingCandidates?: ConsumableSummary[];
 }) {
   const openItemCount = sections.reduce(
@@ -365,7 +364,7 @@ export function HomeContent({
       <HomeHero
         openItemCount={openItemCount}
         overdueItemCount={overdueItemCount}
-        shoppingCandidateCount={shoppingCandidates.length}
+        shoppingCandidateCount={shoppingCandidates.length + shoppingItems.length}
       />
 
       {household === null ? (
@@ -378,6 +377,7 @@ export function HomeContent({
           members={members}
           sections={visibleSections}
           pinnedConsumables={pinnedConsumables}
+          shoppingItems={shoppingItems}
           shoppingCandidates={shoppingCandidates}
         />
       )}
@@ -415,13 +415,14 @@ export default async function Home() {
     );
   }
 
-  const [actorName, sections, members, pinnedConsumables, shoppingCandidates] = await Promise.all([
+  const [actorName, sections, members, pinnedConsumables, shoppingCandidates, shoppingItems] = await Promise.all([
     loadActorName(db, session, user.id, FALLBACK_SELF_ACTOR_NAME),
     loadHomeSections(db, session, nowIso),
     // Issue #72: 担当者選択の候補は同じ家庭のメンバーに限る。実施者選択(Issue #18)も同じ候補を使う。
     loadHouseholdMembers(db, session),
     listPinnedConsumables(db, session),
     listShoppingCandidates(db, session),
+    listShoppingItems(db, session),
   ]);
 
   return (
@@ -432,6 +433,7 @@ export default async function Home() {
       members={members}
       sections={sections}
       pinnedConsumables={pinnedConsumables}
+      shoppingItems={shoppingItems}
       shoppingCandidates={shoppingCandidates}
     />
   );

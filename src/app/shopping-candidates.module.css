@@ -45,3 +45,74 @@
 .item :global(.stock-status-badge) {
   margin-left: auto;
 }
+
+.form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-block: 4px;
+}
+
+.form input {
+  min-width: 0;
+  flex: 1;
+  min-height: var(--tap-target);
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  padding-inline: 10px;
+  font-size: 1rem;
+}
+
+.form button {
+  min-height: var(--tap-target);
+  padding-inline: 8px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: white;
+  color: var(--green);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.form button:first-of-type {
+  background: var(--green);
+  color: white;
+}
+
+.form [role="alert"] {
+  flex-basis: 100%;
+}
+
+.single {
+  flex: 1 1 6rem;
+  overflow-wrap: anywhere;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.single small {
+  display: block;
+  color: var(--green);
+}
+
+.heading:global(.section-heading) {
+  gap: 6px;
+}
+
+.heading h2 {
+  margin-right: auto;
+  font-size: clamp(1rem, 5.4vw, 1.35rem);
+}
+
+.toggle {
+  width: var(--tap-target);
+  height: var(--tap-target);
+  flex: none;
+  margin: -8px 0;
+  border: 0;
+  background: transparent;
+  color: var(--green);
+  font-size: 1.4rem;
+  cursor: pointer;
+}

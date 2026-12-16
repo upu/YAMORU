@@ -144,3 +144,19 @@ test.describe("最小幅(320px)", () => {
     expect(await hasHorizontalOverflow(page)).toBe(false);
   });
 });
+
+test("単発の買い物を追加し、購入と取り下げを区別して一覧から外す", async ({ page }) => {
+  await login(page);
+  const section = shoppingSection(page);
+  for (const action of ["買った", "取り下げる"]) {
+    await section.getByRole("button", { name: "今回だけ買うものを追加" }).click();
+    await section.getByRole("textbox", { name: "今回だけ買うもの" }).fill("ナンプラー");
+    await section.getByRole("button", { name: "追加", exact: true }).click();
+    const row = section.getByRole("listitem").filter({ hasText: "ナンプラー" });
+    await expect(row).toContainText("今回だけ");
+    await row.getByRole("button", { name: action, exact: true }).click();
+    await expect(row).toHaveCount(0);
+    await page.reload();
+    await expect(section.getByRole("listitem")).toHaveCount(CANDIDATE_NAMES.length);
+  }
+});

@@ -1,3 +1,5 @@
+import type { ShoppingItem } from "../lib/d1/shopping";
+import { ShoppingHeader, ShoppingItemForm } from "./shopping-item-form";
 import Link from "next/link";
 
 import type { ConsumableSummary } from "../lib/d1/consumables";
@@ -12,9 +14,12 @@ import styles from "./shopping-candidates.module.css";
 // (同じ意味を二重に出さない、#394・#396と同じ考え方)。
 export function ShoppingCandidatesSection({
   candidates,
+  items = [],
 }: {
+  items?: ShoppingItem[];
   candidates: ConsumableSummary[];
 }) {
+  const count = candidates.length + items.length;
   return (
     <section
       aria-labelledby="shopping-candidates-title"
@@ -22,13 +27,14 @@ export function ShoppingCandidatesSection({
       // Issue #360: ホーム上部サマリーの「買っておきたいもの」から移動する。
       id={HOME_SHOPPING_CANDIDATES_ANCHOR_ID}
     >
-      <div className="section-heading">
-        <h2 id="shopping-candidates-title">買っておきたいもの</h2>
-        <span aria-label={`${String(candidates.length)}件`} className="count">
-          {candidates.length}
-        </span>
-      </div>
+      <ShoppingHeader count={count} />
       <ul className={styles.list}>
+        {items.map((item) => (
+          <li className={styles.item} key={item.id}>
+            <span className={styles.single}><small>今回だけ</small>{item.name}</span>
+            <ShoppingItemForm item={item} />
+          </li>
+        ))}
         {candidates.map((candidate) => (
           <li className={styles.item} key={candidate.id}>
             <Link
