@@ -27,16 +27,18 @@ beforeAll(async () => {
 }, 30_000);
 afterAll(async () => { external?.close(); await platform?.dispose(); });
 
-it("ローカルD1の別接続が書き込みを保持しても、回復可能なbookmarkエラーを返す", async () => {
+it("ローカルD1の別接続が書き込みを保持していても、読み取りは失敗しない", async () => {
   const { platform, external } = fixture();
   // Next devとE2E fixtureは同じSQLiteを別接続で使う。旧Miniflareでは
   // 読み取り後のbookmark保存がinternal errorへ逃げていた（upstream #14916）。
+  // Wrangler 4.148.0で回復可能なcommit tokenエラーになり、4.163.0では
+  // 別接続の書き込みロック中でもSELECT自体が成功する。
   for (let attempt = 0; ; attempt++) {
     try { external.exec("BEGIN IMMEDIATE"); break; }
     catch (error) { if (attempt === 9) throw error; await new Promise((resolve) => setTimeout(resolve, 100)); }
   }
   try {
-    await expect(platform.env.DB.prepare("SELECT * FROM entries").all()).rejects.toThrow(/^D1_ERROR: Failed to get session commit token:/);
+    expect((await platform.env.DB.prepare("SELECT * FROM entries").all()).results).toEqual([]);
   } finally { external.exec("ROLLBACK"); }
   expect((await platform.env.DB.prepare("SELECT * FROM entries").all()).results).toEqual([]);
 }, 30_000);
