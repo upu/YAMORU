@@ -9,6 +9,9 @@ import {
   completeTask,
   correctCompletionOccurredAt,
   createManualTask,
+  createOneTimeTask,
+  loadTodoDetail,
+  withdrawUndatedTodo,
   postponeTaskOccurrence,
   setOneTimeTaskSchedule,
   setTaskOccurrenceAssignee,
@@ -433,4 +436,36 @@ describe("必要になったら繰り返すTodoの予定日と編集", () => {
       "SELECT title FROM task_rules WHERE id = ?1",
     ).bind(ruleId).first()).resolves.toEqual({ title: "コーヒーマシーンの石灰除去" });
   });
+});
+
+it("期限なしの一回限りだけを、完了や次回生成なしで取り下げる", async () => {
+  const title = "買い物";
+  const rule = await createOneTimeTask(db, memberA, { title, managedItemId: null, scheduledFor: null });
+  const id = await pendingOccurrenceId(rule);
+  expect(await withdrawUndatedTodo(db, memberB, id, title)).toBe(false);
+  await expect(withdrawUndatedTodo(db, null, id, title)).rejects.toThrow();
+  await expect(withdrawUndatedTodo(db, memberA, id, "古い名前")).resolves.toBe(false);
+  await expect(withdrawUndatedTodo(db, memberA, id, title)).resolves.toBe(true);
+  expect(await loadTodoDetail(db, memberA, id)).toBeNull();
+  expect(await occurrenceCounts(rule)).toEqual({ pending: 0, total: 1 });
+  expect(await db.prepare("SELECT count(*) AS n FROM activity_logs").first("n")).toBe(0);
+  expect(await withdrawUndatedTodo(db, memberA, id, title)).toBe(false);
+  const manual = await pendingOccurrenceId(await createDescaleTask());
+  expect(await withdrawUndatedTodo(db, memberA, manual, "コーヒーマシーンの石灰除去")).toBe(false);
+});
+
+it("完了済みの一回限りTodoとその実施履歴を保持する", async () => {
+  const title = "片付け";
+  const rule = await createOneTimeTask(db, memberA, { title, managedItemId: null, scheduledFor: null });
+  const occurrenceId = await pendingOccurrenceId(rule);
+  await completeTask(db, memberA, {
+    idempotencyKey: "done-before-withdraw",
+    occurredAt: "2026-09-10T02:00:00.000Z",
+    occurrenceId,
+    performedByUserId: null,
+  });
+  const before = await loadTodoDetail(db, memberA, occurrenceId);
+  expect(before?.status).toBe("completed");
+  expect(await withdrawUndatedTodo(db, memberA, occurrenceId, title)).toBe(false);
+  expect(await loadTodoDetail(db, memberA, occurrenceId)).toEqual(before);
 });

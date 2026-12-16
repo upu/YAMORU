@@ -229,7 +229,18 @@ describe("未完了Todoの詳細(TodoDetailContent)", () => {
   it("予定日未定のTodoは予定日を未定として表示する", () => {
     renderDetail(todo({ dueAt: null, scheduledFor: null }));
 
+    expect(screen.getByText("このTodoを取り下げる")).toBeInTheDocument();
     expect(screen.getByText("未定")).toBeInTheDocument();
+  });
+
+  it.each([
+    todo(),
+    completedTodo({ dueAt: null, scheduledFor: null }),
+    todo({ dueAt: null, scheduledFor: null, mustCompleteBy: "2026-10-01" }),
+    todo({ dueAt: null, scheduledFor: null, recurrenceBasis: "manual" }),
+  ])("期限あり・完了済み・繰り返しには取り下げを出さない %#", (item) => {
+    renderDetail(item);
+    expect(screen.queryByText("このTodoを取り下げる")).not.toBeInTheDocument();
   });
 
   // Issue #329 / YDR-047

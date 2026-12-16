@@ -365,3 +365,24 @@ export function oneTimeEditStatements(
   return statements;
 }
 
+
+// 一回限りの未実施のまま閉じる。完了・取消履歴や次回分には触れない。
+export async function withdrawUndatedTodo(
+  db: D1Database,
+  session: D1Session,
+  occurrenceId: string,
+  expectedTitle: string,
+): Promise<boolean> {
+  const householdId = await requireCurrentHouseholdId(db, session);
+  const result = await db.prepare(
+    `UPDATE task_occurrences SET status = 'skipped'
+      WHERE id = ?1 AND household_id = ?2 AND status = 'pending'
+        AND scheduled_for IS NULL AND due_at IS NULL AND must_complete_by IS NULL
+        AND EXISTS (
+          SELECT 1 FROM task_rules r
+           WHERE r.id = task_occurrences.task_rule_id AND r.household_id = ?2
+             AND r.recurrence_basis = 'once' AND r.title = ?3
+        )`,
+  ).bind(occurrenceId, householdId, expectedTitle).run();
+  return result.meta.changes > 0;
+}

@@ -1,3 +1,4 @@
+import { WithdrawPanel } from "./withdraw-panel";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -289,6 +290,10 @@ export function TodoDetailContent({
             <HardDeadlinePanel occurrenceId={todo.id} managedItemId={todo.managedItemId} value={todo.mustCompleteBy ?? null} />
           ) : null}
           <TodoNoteSection note={todo.note} />
+          {!todo.isCompleted && todo.recurrenceBasis === "once" &&
+            todo.scheduledFor === null && todo.dueAt === null && !todo.mustCompleteBy ? (
+            <WithdrawPanel id={todo.id} title={todo.title} managedItemId={todo.managedItemId} />
+          ) : null}
         </div>
 
         <div className="detail-column-side">

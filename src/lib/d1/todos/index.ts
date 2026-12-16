@@ -12,6 +12,7 @@ export {
   type TodoDetailRow,
   loadTodoDetail,
   updateOneTimeTodo,
+  withdrawUndatedTodo,
 } from "./edit";
 export {
   type RecurringOccurrenceUpdate,
