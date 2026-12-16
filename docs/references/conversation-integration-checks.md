@@ -66,7 +66,7 @@ Next devとE2E fixtureは同じSQLiteを別接続で使う。Wrangler 4.129.1の
 
 [upstream #14921](https://github.com/cloudflare/workers-sdk/pull/14921)の修正を含む最初のWrangler 4.148.0（Miniflare 5.20261006.0-alpha）へ更新する。bookmark失敗時の単独write/batchのrollbackと再試行一回分だけの保存を同じ一時DBで確認する。schemaや配備済みD1の手動変更はない。
 
-更新後も短い競合はcatch可能な`Failed to get session commit token`になる。台帳詳細の本体・関連項目・家族名の読み取り全体だけを`retryLocalD1Read`で最大4回、合計250ms待ちで回復する。既知の接頭辞だけが対象で、旧来の曖昧なJSONエラー、任意のSQLエラー、変更処理を再送しない。解消しなければ通常のエラーとして残す。ログは`yamoru.local_d1_read_retry`とattemptだけで、SQL・家庭データ・秘密を出さない。RSC切断など別の失敗まで解決済みとはしない。
+4.148.0では短い競合がcatch可能な`Failed to get session commit token`になった。Wrangler 4.163.0では、別接続が`BEGIN IMMEDIATE`を保持していてもSELECT自体が成功することを同じテストで確認している。単独write/batchのbookmark失敗は引き続きcommit tokenエラーになるため、読み取りの再試行は防御として残す。台帳詳細の本体・関連項目・家族名の読み取り全体だけを`retryLocalD1Read`で最大4回、合計250ms待ちで回復する。既知の接頭辞だけが対象で、旧来の曖昧なJSONエラー、任意のSQLエラー、変更処理を再送しない。解消しなければ通常のエラーとして残す。ログは`yamoru.local_d1_read_retry`とattemptだけで、SQL・家庭データ・秘密を出さない。RSC切断など別の失敗まで解決済みとはしない。
 
 ## E2Eの保存完了と画面遷移
 
