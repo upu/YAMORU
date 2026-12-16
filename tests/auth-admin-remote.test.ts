@@ -34,15 +34,9 @@ type TestStartDev = (
 ) => Promise<TestRemoteWorker>;
 
 function createRemoteDev(response: Response) {
-  const fetchMock = vi.fn<TestRemoteWorker["fetch"]>((input, init) => {
-    void input;
-    void init;
-    return Promise.resolve(response);
-  });
+  const fetchMock = vi.fn<TestRemoteWorker["fetch"]>(() => Promise.resolve(response));
   const stopMock = vi.fn<TestRemoteWorker["stop"]>(() => Promise.resolve());
-  const startDevMock = vi.fn<TestStartDev>((scriptPath, options) => {
-    void scriptPath;
-    void options;
+  const startDevMock = vi.fn<TestStartDev>(() => {
     return Promise.resolve({
       fetch: fetchMock,
       stop: stopMock,
