@@ -338,10 +338,14 @@ function RecurringOccurrenceForm({ id, members, occurrence }: {
   return (
     <section aria-labelledby="recurring-occurrence-title" className="detail-card">
       <h2 id="recurring-occurrence-title">今回のTodo</h2>
-      <p className="detail-note">本来の予定日は次回計算と履歴の基準として変えず、担当と現在の期限だけを変更します。</p>
+      <p className="detail-note">予定日を前倒しできます。期限も早めるときは両方を変更してください。今後の繰り返しは変わりません。</p>
       <form action={action} className="auth-form maintenance-todo-form">
         <input name="id" type="hidden" value={id} />
-        <p>本来の予定日: {formatInputDate(occurrence.scheduledDate)}</p>
+        <input name="originalSchedule" type="hidden" value={occurrence.scheduledDate} />
+        <input name="originalDue" type="hidden" value={occurrence.dueDate} />
+        <label htmlFor="recurring-scheduled">今回の予定日</label>
+        <input defaultValue={occurrence.scheduledDate} id="recurring-scheduled" max={occurrence.scheduledDate} name="scheduledDate" required type="date" />
+        <small>現在の予定日（{formatInputDate(occurrence.scheduledDate)}）以前を選べます。</small>
         <AssigneeField assigneeUserId={occurrence.assigneeUserId} members={members} />
         <label htmlFor="recurring-occurrence-due">現在の期限</label>
         <input defaultValue={occurrence.dueDate} id="recurring-occurrence-due" name="dueDate" required type="date" />

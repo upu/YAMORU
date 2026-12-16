@@ -3,8 +3,8 @@ import { postponeStatements, requirePostponable } from "./assignment";
 import { loadRuleTitle, type BusinessEvidence, type BusinessStatements, type CommandActor } from "./command-plans";
 import { oneTimeEditStatements, requireEditableOccurrence, type OneTimeTodoUpdate } from "./edit";
 import { hardDeadlineStatements } from "./hard-deadline";
+import { validateRecurringEdit } from "./recurring-schedule";
 import {
-  assertRecurringOccurrence,
   recurringOccurrenceStatements,
   recurringRuleStatements,
   type RecurringOccurrenceUpdate,
@@ -93,7 +93,9 @@ export async function validateTodoUpdate(db: D1Database, householdId: string, pl
   const { occurrence } = plan.current;
   if (plan.kind === "occurrence") {
     await requireAssignee(db, householdId, occurrence.assignee_user_id, plan.occurrence.assigneeUserId);
-    if (plan.occurrence.dueAt !== occurrence.due_at) assertRecurringOccurrence(occurrence, plan.occurrence, nowIso);
+    if (plan.occurrence.dueAt !== occurrence.due_at || plan.occurrence.scheduledFor !== undefined) {
+      await validateRecurringEdit(db, occurrence, plan.occurrence, nowIso);
+    }
     return;
   }
   if (plan.kind === "rule") {
@@ -134,6 +136,7 @@ export function todoUpdateStatements(
   if (plan.kind === "occurrence") {
     return {
       evidence: [occurrenceEvidence(id, {
+        scheduled_for: plan.occurrence.scheduledFor ?? current.occurrence.scheduled_for,
         assignee_user_id: plan.occurrence.assigneeUserId, due_at: plan.occurrence.dueAt, must_complete_by: plan.mustCompleteBy,
       })],
       statements: [

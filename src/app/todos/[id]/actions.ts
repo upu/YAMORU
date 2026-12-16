@@ -204,6 +204,14 @@ function parseIntegerField(
 
 const RECURRING_EDIT_ERROR_RESPONSES: TodoErrorResponses = {
   ASSIGNEE_NOT_FOUND: ASSIGNEE_NOT_FOUND_ERROR,
+  SCHEDULE_NOT_EARLIER: {
+    message: "今回の予定日は前倒しのみ可能です。延期する場合は現在の期限を変更してください。",
+    status: "error",
+  },
+  OCCURRENCE_SCHEDULE_TAKEN: {
+    message: "その日には同じTodoの別の回があります。別の日付を指定してください。",
+    status: "error",
+  },
   DUE_AT_BEFORE_SCHEDULED_FOR: {
     message: "現在の期限は本来の予定日以降を指定してください。",
     status: "error",
@@ -342,11 +350,25 @@ function parseRecurringRule(
   return "status" in input ? input : { input, occurrenceId: basics.occurrenceId, status: "ok" };
 }
 
+function occurrenceDates(form: FormData) {
+  const raw = optionalId(form, "scheduledDate");
+  const scheduledFor = raw === null ? undefined : tokyoDateToUtcIso(raw);
+  const original = tokyoDateToUtcIso(optionalId(form, "originalSchedule") ?? "");
+  const due = tokyoDateToUtcIso(optionalId(form, "originalDue") ?? "");
+  if (scheduledFor === null || (form.has("scheduledDate") && !scheduledFor)) return null;
+  return {
+    scheduledFor,
+    expectedSchedule: original && due ? { scheduledFor: original, dueAt: due } : undefined,
+  };
+}
+
 export async function updateRecurringOccurrence(
   _previousState: MaintenanceTodoActionState,
   formData: FormData,
 ): Promise<MaintenanceTodoActionState> {
   const occurrenceId = optionalId(formData, "id");
+  const dates = occurrenceDates(formData);
+  if (!dates) return { message: "今回の予定日を正しく入力してください。", status: "error" };
   const rawDueDate = formData.get("dueDate");
   const dueAt = typeof rawDueDate === "string" ? tokyoDateToUtcIso(rawDueDate) : null;
   if (occurrenceId === null || dueAt === null) {
@@ -358,6 +380,7 @@ export async function updateRecurringOccurrence(
     ({ managedItemId } = await updateRecurringOccurrenceInD1(db, session, occurrenceId, {
       assigneeUserId: optionalId(formData, "assigneeUserId"),
       dueAt,
+      ...dates,
     }));
   } catch (error) {
     return mapTodoError(error, RECURRING_EDIT_ERROR_RESPONSES, GENERIC_EDIT_ERROR);

@@ -181,6 +181,8 @@ recurrenceの値は既存の入力検証と暦規則を再利用する。one_tim
 
 台帳削除・アーカイブ、任意の過去履歴削除、消費予測、数量管理、繰返し方式変更は本契約に含めない。消耗品の追加登録/名称等の編集は既存Webを案内し、v0.21.0の会話変更は観測・補充・訂正へ限定する。
 
+暦を持つ繰り返しの今回分を前倒しする場合、`todo.update` の `current_occurrence` で `changes.scheduled_on` を指定する。期限も早める場合は同じ操作で `changes.due_on` を指定する。省略した期限は維持される。今後の条件は `future_rule` で別に保存する（[YDR-073](../decisions/ydr-073-advance-occurrence.md)）。
+
 `todo.update`はサーバーが対象の方式とedit_scopeの組み合わせを検証する。`calendar/completion/interval`にはcurrent_occurrence/future_rule、`manual`にはmanual_combined、`one_time`にはone_time_combinedを使い、別方式のscopeを拒否する。combinedのRule側は名前・関連対象・メモ、Occurrence側は担当とし、one_timeのみ予定日（具体日または未定）も受け付ける。manualへ日付を設定しない。Rule/Occurrence双方のrevisionを同じ原子的処理で検証し、現在snapshot、既存の編集履歴、receiptを同じ成功条件へ束縛する。one_timeの予定日変更時は既存Webと同じscheduled_for/due_at更新規則を使い、延期とは区別する。#437では一回限りの名前・担当・予定日の同時変更に競合/途中失敗を注入し、すべて変更されないことを検証する。
 
 ### 冪等性・競合・確認

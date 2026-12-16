@@ -12,6 +12,7 @@ import {
   expectCommandError,
   familyMember,
   interruptBeforeBatch,
+  testClock,
 } from "./test-support/integration-commands";
 import { readHistoryRows } from "./conversation-read";
 import { applyAllMigrations } from "./test-support/migrations";
@@ -75,6 +76,52 @@ async function ruleOf(occurrenceId: string): Promise<unknown> {
 }
 
 describe("暦を持つ繰り返し", () => {
+  it.each([true, false])("今回を15日から10日に前倒しし、同じ月の枠を再生成しない（ルール変更 %s）", async (changeRule) => {
+    const service = commandService(db, testClock("2026-10-01T03:00:00.000Z"));
+    const monthly = (day: number) => ({ type: "calendar", kind: "monthly_day", day_of_month: day });
+    const created = await run(service, {
+      command: "todo.create", operation_id: crypto.randomUUID(), payload: { recurrence: monthly(15), title: "点検" },
+    });
+    const id = (created.result.first_occurrence as { id: string }).id;
+    if (changeRule) {
+      await run(service, updateRequest(id, { edit_scope: "future_rule", changes: { recurrence: monthly(10) } }));
+    }
+    const current = (changes: Record<string, unknown>) => updateRequest(id, { edit_scope: "current_occurrence", changes });
+    const invalid = await expectCommandError(prepare(service, current({ due_on: "2026-10-10" })), "invalid_input");
+    expect(invalid.fieldErrors).toEqual({ "payload.changes.due_on": "before_scheduled_on" });
+    const prepared = await prepare(service, current({ scheduled_on: "2026-10-10", due_on: "2026-10-10" }));
+    const change = { from: "2026-10-15", to: "2026-10-10" };
+    expect(prepared).toMatchObject({
+      diff: { scheduled_on: change, due_on: change },
+      schedule_effect: { current_occurrence: { scheduled_on: change.to, due_on: change.to } },
+    });
+    const first = await service.commit(principal, commitRequest(prepared));
+    expect(await service.commit(principal, commitRequest(prepared))).toEqual({ ...first, replayed: true });
+    expect(await todoState(id)).toMatchObject({ scheduled_for: "2026-10-09T15:00:00.000Z", due_at: "2026-10-09T15:00:00.000Z" });
+    expect(await prepare(service, {
+      command: "todo.complete", operation_id: crypto.randomUUID(), payload: { occurred_on: "2026-10-01" },
+      target: { id, kind: "todo_occurrence" },
+    })).toMatchObject({ schedule_effect: { next_occurrence: { scheduled_on: changeRule ? "2026-11-10" : "2026-11-15" } } });
+  });
+
+  it("予定日だけの前倒しは期限を保ち、後ろ倒しと予定日の解除を拒否する", async () => {
+    const service = commandService(db);
+    const id = await createTodo({ type: "calendar", kind: "monthly_day", day_of_month: 20 });
+    const current = (scheduled_on: string | null) => updateRequest(id, {
+      edit_scope: "current_occurrence", changes: { scheduled_on },
+    });
+    for (const invalid of ["2026-10-21", null]) {
+      const error = await expectCommandError(prepare(service, current(invalid)), "invalid_input");
+      expect(error.fieldErrors).toHaveProperty(["payload.changes.scheduled_on"]);
+    }
+    const request = await prepare(service, current("2026-10-16"));
+    expect(request.diff).toEqual({ scheduled_on: { from: "2026-10-20", to: "2026-10-16" } });
+    await service.commit(principal, commitRequest(request));
+    expect(await todoState(id)).toMatchObject({
+      scheduled_for: "2026-10-15T15:00:00.000Z", due_at: "2026-10-19T15:00:00.000Z",
+    });
+  });
+
   it("今回分は、担当だけを変えても期限を確かめ直さない", async () => {
     // 10月10日(土)の回は期限を過ぎているが、担当だけの変更は拒否しない。
     const occurrenceId = await createEverySaturdayTodo(db);

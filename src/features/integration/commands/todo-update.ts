@@ -86,11 +86,16 @@ function updatePlan(current: TodoEditCurrent, payload: TodoUpdatePayload): TodoU
   const mustCompleteBy = pick(changes, "must_complete_by", current.mustCompleteBy);
   switch (payload.edit_scope) {
     case "current_occurrence":
+      if (changes.scheduled_on === null) throw invalidInput("payload.changes.scheduled_on", "required");
       return {
         current,
         kind: "occurrence",
         mustCompleteBy,
-        occurrence: { assigneeUserId, dueAt: changes.due_on === undefined ? occurrence.due_at as string : dateIso(changes.due_on) as string },
+        occurrence: {
+          assigneeUserId,
+          dueAt: changes.due_on === undefined ? occurrence.due_at as string : dateIso(changes.due_on) as string,
+          scheduledFor: changes.scheduled_on === undefined ? undefined : dateIso(changes.scheduled_on) as string,
+        },
       };
     case "future_rule": return { current, kind: "rule", rule: ruleUpdate(current, payload.rule_changes) };
     default:
@@ -132,6 +137,8 @@ async function planned(context: CommandContext, occurrenceId: string, payload: T
   await validateTodoUpdate(context.db, context.householdId, plan, context.now.toISOString())
     .catch((error: unknown) => mapD1Error(error, {
       ASSIGNEE_NOT_FOUND: () => invalidInput(`${fields.occurrence}.assignee_id`, "not_in_household"),
+      SCHEDULE_NOT_EARLIER: () => invalidInput("payload.changes.scheduled_on", "must_not_move_later"),
+      OCCURRENCE_SCHEDULE_TAKEN: () => invalidInput("payload.changes.scheduled_on", "schedule_taken"),
       DUE_AT_BEFORE_SCHEDULED_FOR: () => invalidInput(`${fields.occurrence}.due_on`, "before_scheduled_on"),
       DUE_AT_NOT_IN_FUTURE: () => invalidInput(`${fields.occurrence}.due_on`, "must_be_after_today"),
       MANAGED_ITEM_NOT_FOUND: () => invalidInput(`${fields.rule}.managed_item_id`, "not_found"),
@@ -147,6 +154,7 @@ function diff(plan: TodoUpdatePlan, payload: TodoUpdatePayload): Record<string, 
   const pairs: [string, unknown, unknown][] = [];
   if (plan.kind === "occurrence") {
     pairs.push(["assignee_id", occurrence.assignee_user_id, plan.occurrence.assigneeUserId]);
+    pairs.push(["scheduled_on", tokyoDate(occurrence.scheduled_for), tokyoDate(plan.occurrence.scheduledFor ?? occurrence.scheduled_for)]);
     pairs.push(["due_on", tokyoDate(occurrence.due_at), tokyoDate(plan.occurrence.dueAt)]);
     pairs.push(["must_complete_by", current.mustCompleteBy, plan.mustCompleteBy]);
   } else {
@@ -168,7 +176,7 @@ function diff(plan: TodoUpdatePlan, payload: TodoUpdatePayload): Record<string, 
 
 function after(plan: TodoUpdatePlan) {
   const { occurrence } = plan.current;
-  if (plan.kind === "occurrence") return scheduleView({ dueAt: plan.occurrence.dueAt, scheduledFor: occurrence.scheduled_for });
+  if (plan.kind === "occurrence") return scheduleView({ dueAt: plan.occurrence.dueAt, scheduledFor: plan.occurrence.scheduledFor ?? occurrence.scheduled_for });
   if (plan.kind === "combined" && plan.input.scheduledFor !== occurrence.scheduled_for) {
     // 一回限りの予定日を変えると、Webと同じく期限も同じ日にそろえる。
     return scheduleView({ dueAt: plan.input.scheduledFor, scheduledFor: plan.input.scheduledFor });

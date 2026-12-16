@@ -18,7 +18,10 @@ CREATE TABLE "activity_logs" (
   previous_due_at TEXT,
   new_due_at TEXT,
   previous_assignee_user_id TEXT,
-  new_assignee_user_id TEXT,
+  new_assignee_user_id TEXT, previous_scheduled_for TEXT, new_scheduled_for TEXT
+  CHECK ((previous_scheduled_for IS NULL AND new_scheduled_for IS NULL)
+    OR (action = 'postponed' AND previous_scheduled_for IS NOT NULL
+        AND new_scheduled_for IS NOT NULL AND new_scheduled_for < previous_scheduled_for)),
   FOREIGN KEY (task_occurrence_id, household_id) REFERENCES "task_occurrences"(id, household_id) ON DELETE CASCADE,
   FOREIGN KEY (household_id, actor_user_id) REFERENCES household_members(household_id, user_id),
   FOREIGN KEY (household_id, performed_by_user_id) REFERENCES household_members(household_id, user_id),

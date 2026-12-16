@@ -54,6 +54,7 @@ import notificationEventRecipientsSql from "../../../../d1/migrations/0043_notif
 import notificationEventBodyRetentionSql from "../../../../d1/migrations/0044_notification_event_body_retention.sql?raw";
 import integrationCommandConfirmationSql from "../../../../d1/migrations/0045_integration_command_confirmation.sql?raw";
 import notificationEventGroupsSql from "../../../../d1/migrations/0046_notification_event_groups.sql?raw";
+import scheduleHistorySql from "../../../../d1/migrations/0049_occurrence_schedule_history.sql?raw";
 import shoppingItemsSql from "../../../../d1/migrations/0048_shopping_items.sql?raw";
 import notificationPollClaimsSql from "../../../../d1/migrations/0047_notification_poll_claims.sql?raw";
 
@@ -107,6 +108,7 @@ const MIGRATIONS = [
   { name: "0046_notification_event_groups", sql: notificationEventGroupsSql },
   { name: "0047_notification_poll_claims", sql: notificationPollClaimsSql },
   { name: "0048_shopping_items", sql: shoppingItemsSql },
+  { name: "0049_occurrence_schedule_history", sql: scheduleHistorySql },
 ] as const;
 
 export type MigrationName = (typeof MIGRATIONS)[number]["name"];

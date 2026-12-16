@@ -191,7 +191,7 @@ describe("繰り返しTodo編集フォーム(RecurringTodoEditForms)", () => {
     );
 
     expect(screen.getByRole("heading", { name: "今回のTodo" })).toBeInTheDocument();
-    expect(screen.getByText("本来の予定日: 2026年9月7日")).toBeInTheDocument();
+    expect(screen.getByLabelText("今回の予定日")).toHaveValue("2026-09-07");
     expect(screen.getByLabelText("現在の期限")).toHaveValue("2026-09-20");
     expect(screen.getByLabelText("担当")).toHaveValue("user-2");
 

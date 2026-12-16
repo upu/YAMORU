@@ -46,6 +46,8 @@ beforeAll(async () => {
       '2026-08-10T15:00:00.000Z', '2026-08-10T15:00:00.000Z', 'pending', 1)`),
   ]);
   await applyMigrations(db, ["0022_monthly_weekday_positions"]);
+  // 現行Workerの次回計算は0049の予定日変更履歴も参照する。
+  await applyMigrationsAfter(db, "0022_monthly_weekday_positions");
 });
 
 describe("0022_monthly_weekday_positions", () => {
@@ -87,7 +89,6 @@ describe("0022_monthly_weekday_positions", () => {
   // 0022のガードは後続のmigrationでも作り直される。ここは現在のWorkerコード
   // (createCalendarTask)を呼ぶため、残りのmigrationを当ててから確かめる。
   it("最終曜日1件だけのルールもversionなしの旧Worker書き込みを拒否する", async () => {
-    await applyMigrationsAfter(db, "0022_monthly_weekday_positions");
     const ruleId = await createCalendarTask(db, memberA, {
       managedItemId: null,
       scheduleDayOfMonth: null,

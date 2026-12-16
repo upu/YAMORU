@@ -5,7 +5,7 @@ import { env } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { completeTask } from "./todos";
-import { applyMigrations, applyMigrationsThrough } from "./test-support/migrations";
+import { applyMigrations, applyMigrationsAfter, applyMigrationsThrough } from "./test-support/migrations";
 
 const db = env.DB;
 const memberA = { email: "a@example.com", userId: "user-a" };
@@ -98,6 +98,8 @@ describe("定例日の候補指定migration", () => {
   });
 
   it("既存ルールの次回候補は移行後も同じ暦規則で決まる", async () => {
+    // 現行Workerの次回計算は0049の予定日変更履歴も参照する。
+    await applyMigrationsAfter(db, "0021_calendar_schedule_specs");
     const nextId = await completeTask(db, memberA, {
       idempotencyKey: "complete-migrated-weekly",
       occurredAt: "2026-08-31T02:00:00.000Z",

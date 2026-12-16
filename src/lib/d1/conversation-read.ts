@@ -105,6 +105,7 @@ export async function readHistoryRows(db: D1Database, householdId: string, kind:
       l.recorded_at,l.actor_user_id,${effectivePerformer} AS performer_user_id,NULL AS corrects_id,
       ${operationClientExpression("l")} AS client_id,${effectivePrecision} AS date_precision,
       json_object('original_occurred_at',l.occurred_at,'original_performer_user_id',l.performed_by_user_id,
+        'previous_scheduled_for',l.previous_scheduled_for,'new_scheduled_for',l.new_scheduled_for,
         'previous_due_at',l.previous_due_at,'new_due_at',l.new_due_at,
         'previous_assignee_user_id',l.previous_assignee_user_id,'new_assignee_user_id',l.new_assignee_user_id,
         'active',CASE WHEN l.action='completed' THEN EXISTS(SELECT 1 FROM task_occurrences active_o WHERE active_o.id=l.task_occurrence_id AND active_o.household_id=l.household_id AND active_o.status='completed')

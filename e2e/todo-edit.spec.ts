@@ -6,7 +6,7 @@ import {
   seedOwnerHousehold,
   test,
 } from "./support/fixtures";
-import { createOneTimeTask } from "../src/lib/d1/todos";
+import { createIntervalTask, createOneTimeTask } from "../src/lib/d1/todos";
 import { addDaysToTokyoDateUtcIso, PHASE_ONE_TIME_ZONE } from "../src/app/time-zone";
 
 const ORIGINAL_TITLE = "通知書が届いたら申請";
@@ -92,4 +92,22 @@ test("Todo一覧からTodo詳細を開き、名前・予定日・担当・管理
   await expect(page.getByRole("link", { name: EDITED_TITLE })).toBeVisible();
   await page.goto(`/managed-items/${managedItemId}`);
   await expect(page.getByText(EDITED_TITLE, { exact: true })).toBeVisible();
+});
+
+test("繰り返しTodoの今回の予定日と期限を一緒に前倒しする", async ({ db, page }) => {
+  await createIntervalTask(db, { userId: E2E_OWNER_USER_ID }, {
+    title: "家族で点検", managedItemId: null, intervalUnit: "week", intervalCount: 1,
+    intervalAnchorOn: tokyoDateStringAfter(7),
+  });
+  await login(page);
+  await page.goto("/todos");
+  await page.getByRole("link", { name: "家族で点検" }).click();
+  await page.getByRole("link", { name: "編集" }).click();
+  const earlier = tokyoDateStringAfter(3);
+  await page.getByLabel("今回の予定日").fill(earlier);
+  await page.getByLabel("現在の期限").fill(earlier);
+  await page.getByRole("region", { name: "今回のTodo" }).locator("button[type=submit]").click();
+  await page.getByRole("link", { name: "編集" }).click();
+  await expect(page.getByLabel("今回の予定日")).toHaveValue(earlier);
+  await expect(page.getByLabel("現在の期限")).toHaveValue(earlier);
 });
